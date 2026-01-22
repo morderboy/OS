@@ -74,3 +74,21 @@ cmake --build lab2/build-mingw
 ### Управление
 
 После запуска программы (`.\lab3\build-mingw\bin\lab3_main.exe` для Windows PowerShell) программа ожидает пользовательский ввод в виде `set <number>` для установки счётчика.
+
+# Лабораторная работа 4
+
+### Сборка проекта
+
+Для Windows:
+```bash
+cmake -S lab2 -B lab2/build -DCMAKE_BUILD_TYPE=Debug
+cmake --build lab2/build --config Debug
+
+cmake -S lab2 -B lab2/build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build lab2/build-mingw
+```
+
+### Запуск для Windows(PowerShell)
+
+`.\lab4\build-mingw\bin\lab4_main.exe` - для реального устройства (stdin)
+`.\lab4\build-mingw\bin\lab4_main.exe --simulate` - режим симуляции
