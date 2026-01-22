@@ -4,6 +4,7 @@
 
 ### Windows
 Инструкция по установке установке С++ для Windows + настройка VSCode - https://code.visualstudio.com/docs/cpp/config-mingw
+
 Далее скачать CMake с оф сайта и установить - https://cmake.org/download/?spm=a2ty_o01.29997173.0.0.468f5171ojCWOZ
 
 ### Linux
