@@ -31,3 +31,29 @@ cmake --build lab1/build-mingw
 Для Windows:
 
 `lab1/scripts/build_windows.cmd`
+
+# Лабораторная работа 2
+
+### Сборка проекта
+
+Для Windows:
+```bash
+cmake -S lab2 -B lab2/build -DCMAKE_BUILD_TYPE=Debug
+cmake --build lab2/build --config Debug
+
+cmake -S lab2 -B lab2/build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build lab2/build-mingw
+```
+
+### Запуск из корня репозитория
+
+Для Windows (PowerShell):
+
+`.\lab2\build-mingw\bin\bg_test.exe --timeout 10000 .\lab1\build-mingw\bin\hello_cpp.exe`
+
+Вывод:
+```bash
+Started: .\lab1\build-mingw\bin\hello_cpp.exe
+Hello, world!
+Process exited with code 0
+```
