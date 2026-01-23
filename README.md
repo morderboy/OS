@@ -127,3 +127,60 @@ cmake --build lab2/build-mingw
 Для Windows (PowerShell):
 
 `./lab6/build-mingw/lab6_gui.exe` - запуск приложения
+
+# Лабораторная работа 7
+
+### Установка зависимостей
+
+Для Линукс (Ubuntu 20):
+
+1. `sudo apt install qtbase5-dev libqt5widgets5 libqt5network5 libqt5gui5 libqwt-qt5-dev libsqlite3-dev build-essential cmake` - установка QT и QWT
+2. `sudo apt install ninja-build build-essential cmake` - установка Ninja
+3. `sudo apt-get install -y xorg xinit` - Установка X если не установлен
+
+### Сборка проекта
+
+```bash
+cmake -S lab7 -B lab7/build-linux -G "Ninja" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=/usr/lib/x86_64-linux-gnu/cmake/Qt5;/usr/lib/x86_64-linux-gnu/cmake/qwt"
+cmake --build lab7/build-linux --config Release
+```
+
+### Настройка окружения
+
+1. Создание пользователя
+```bash
+sudo adduser kiosk
+sudo passwd -l kiosk
+```
+2. Автологин на tty1
+```bash
+sudo systemctl edit getty@tty1.service
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin kiosk --noclear %I $TERM
+
+sudo systemctl daemon-reload
+sudo systemctl restart getty@tty1
+```
+Затем сохраняем через CTRL+x и выходим через Enter
+`sudo systemctl mask getty@tty2.service getty@tty3.service getty@tty4.service getty@tty5.service getty@tty6.service` - добавляем маскировку лишних tty.
+3. Настройка автозапуска
+```bash
+sudo -u kiosk tee /home/kiosk/.bash_profile >/dev/null <<'EOF'
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  startx -- -nocursor
+fi
+EOF
+
+sudo -u kiosk tee /home/kiosk/.xinitrc >/dev/null <<'EOF'
+exec /home/slava/Desktop/OS/lab7/build-linux/lab7_gui
+EOF
+```
+4. Выдать права на проект
+`sudo chown -R kiosk:kiosk /home/slava/Desktop/OS/lab7`
+
+### Запуск и остановка киоска
+
+1. `sudo systemctl restart getty@tty1` - запуск tty1
+2. Для выхода Ctrl+Alt+F2, входим под админом, `systemctl reboot -i`
+3. `sudo systemctl set-default multi-user.target` - Отключаем GUI чтобы всегда поподать на tty (наш киоск)
