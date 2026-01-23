@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Температура</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card-bg: #f9fafb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #3b82f6;
+      --primary-light: #dbeafe;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card-bg: #1e293b;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --primary-light: #1e3a8a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      font-weight: 700;
+      margin: 0 0 24px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+    }
+
+    .current-value {
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
+      font-weight: 700;
+      color: var(--primary);
+      margin: 8px 0 0;
+    }
+
+    .text-muted {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    select, button {
+      padding: 8px 16px;
+      font-size: 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    select:hover, button:hover {
+      background: var(--primary-light);
+    }
+
+    button.active {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Chart */
+    .chart-container {
+      position: relative;
+      height: 240px;
+      margin-top: 12px;
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    /* Responsive spacing */
+    @media (max-width: 600px) {
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      body {
+        padding: 16px;
+      }
+      .card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌡️ Температурный мониторинг</h1>
+
+    <!-- Текущее значение -->
+    <div class="card">
+      <p class="text-muted">Текущее значение</p>
+      <p class="current-value" id="current">Загрузка...</p>
+    </div>
+
+    <!-- Управление -->
+    <div class="card">
+      <div class="controls">
+        <label for="bucket">Агрегация:</label>
+        <select id="bucket">
+          <option value="raw">Сырые данные</option>
+          <option value="hour">Почасовой средний</option>
+          <option value="day">Дневной средний</option>
+        </select>
+
+        <span class="text-muted">Диапазон:</span>
+        <button data-range="1h" class="range-btn active">1 час</button>
+        <button data-range="1d" class="range-btn">24 часа</button>
+        <button data-range="30d" class="range-btn">30 дней</button>
+      </div>
+    </div>
+
+    <!-- График -->
+    <div class="card">
+      <p class="text-muted">График (обновляется каждую секунду)</p>
+      <div class="chart-container">
+        <canvas id="tempChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const apiBase = 'http://localhost:8080';
+
+    const durations = {
+      '1h': 60 * 60 * 1000,
+      '1d': 24 * 60 * 60 * 1000,
+      '30d': 30 * 24 * 60 * 60 * 1000,
+    };
+
+    let bucket = 'raw';
+    let range = '1h';
+    let chart = null;
+
+    function initChart() {
+      const ctx = document.getElementById('tempChart').getContext('2d');
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          datasets: [{
+            label: 'Температура (°C)',
+            data: [],
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.05)',
+            borderWidth: 2,
+            tension: 0.3,
+            pointRadius: 0,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          scales: {
+            x: {
+              type: 'time',
+              time: { unit: 'minute' },
+              ticks: { color: 'var(--text-muted)' },
+              grid: { color: 'var(--border)' }
+            },
+            y: {
+              beginAtZero: false,
+              ticks: { color: 'var(--text-muted)' },
+              grid: { color: 'var(--border)' }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: 'var(--text)', font: { size: 12 } }
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: 'rgba(15, 23, 42, 0.9)',
+              titleColor: '#cbd5e1',
+              bodyColor: '#f1f5f9'
+            }
+          }
+        }
+      });
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function normalizeSeries(data) {
+      if (!data) return [];
+      const rows = data.data || data.samples || data.rows || [];
+      if (!Array.isArray(rows)) return [];
+
+      return rows.map(s => {
+        let t, v;
+        if (Array.isArray(s)) {
+          t = Number(s[0]); v = Number(s[1]);
+        } else {
+          const rec = s;
+          t = Number(rec.epoch_ms ?? rec.time ?? rec.ts ?? rec.timestamp ?? 0);
+          v = Number(rec.value ?? rec.val ?? rec.temperature ?? 0);
+        }
+        return { t, v };
+      }).filter(s => s.t && isFinite(s.v));
+    }
+
+    async function fetchCurrent() {
+      try {
+        const res = await fetch(`${apiBase}/api/current`);
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        const temp = json.value?.toFixed(2) || '—';
+        const time = json.epoch_ms || json.time || Date.now();
+        document.getElementById('current').textContent = `${temp} °C • ${formatDate(time)}`;
+      } catch {
+        document.getElementById('current').textContent = 'Ошибка загрузки';
+      }
+    }
+
+    async function fetchStats() {
+      try {
+        const now = Date.now();
+        const start = now - durations[range];
+        const bucketParam = bucket === 'hour' ? 'hourly' : bucket === 'day' ? 'daily' : 'raw';
+        const url = `${apiBase}/api/stats?bucket=${bucketParam}&start=${start}&end=${now}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        const series = normalizeSeries(json);
+
+        if (chart) {
+          chart.data.datasets[0].data = series.map(p => ({ x: p.t, y: p.v }));
+          chart.update('none');
+        }
+      } catch {
+        if (chart) {
+          chart.data.datasets[0].data = [];
+          chart.update();
+        }
+      }
+    }
+
+    document.getElementById('bucket').addEventListener('change', (e) => {
+      bucket = e.target.value;
+      fetchStats();
+    });
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        range = btn.dataset.range;
+        fetchStats();
+      });
+    });
+
+    initChart();
+    fetchCurrent();
+    fetchStats();
+
+    setInterval(() => {
+      fetchCurrent();
+      fetchStats();
+    }, 1000);
+  </script>
+</body>
+</html>

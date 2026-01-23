@@ -92,3 +92,23 @@ cmake --build lab2/build-mingw
 
 `.\lab4\build-mingw\bin\lab4_main.exe` - для реального устройства (stdin)
 `.\lab4\build-mingw\bin\lab4_main.exe --simulate` - режим симуляции
+
+# Лабораторная работа 5
+
+### Сборка проекта
+
+Для Windows:
+```bash
+cmake -S lab2 -B lab2/build -DCMAKE_BUILD_TYPE=Debug
+cmake --build lab2/build --config Debug
+
+cmake -S lab2 -B lab2/build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build lab2/build-mingw
+```
+
+### Запуск
+
+Для Windows(Powershell):
+
+1. `./lab5/build-mingw/bin/lab5_main --simulate` - запуск сервера
+2. Двойным щелчком мыши открыть `index.html` (фронт) в браузере.
