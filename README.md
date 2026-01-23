@@ -112,3 +112,18 @@ cmake --build lab2/build-mingw
 
 1. `./lab5/build-mingw/bin/lab5_main --simulate` - запуск сервера
 2. Двойным щелчком мыши открыть `index.html` (фронт) в браузере.
+
+# Лабораторная 6
+
+### Установка зависимостей
+
+Для Windows (MSYS64):
+
+1. Запустить терминал Mingw64
+2. Установить QT6 (`pacman -S mingw-w64-x86_64-qt6`) и QWT (`pacman -S mingw-w64-x86_64-qwt-qt6`)
+
+### Запуск
+
+Для Windows (PowerShell):
+
+`./lab6/build-mingw/lab6_gui.exe` - запуск приложения
